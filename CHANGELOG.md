@@ -4,6 +4,11 @@ All notable changes will be documented here. The format follows Keep a Changelog
 
 ## [Unreleased]
 
+### Added
+
+- Add a user-space KDE Plasma 6 Plasmoid (`plasma/io.github.vyomjain6904.sony-headphones`) with compact panel/tray battery status, capability-gated popup controls, in-process `status.json` watching, and `expanded` lifecycle wiring to `panel-open`/`panel-close`.
+- Add `scripts/install-plasmoid.sh` and `scripts/uninstall-plasmoid.sh` for user-space installation via `kpackagetool6` without root filesystem modifications.
+
 ## [0.2.3] - 2026-08-21
 
 ### Added

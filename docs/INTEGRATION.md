@@ -300,9 +300,23 @@ print(send_command("volume 70"))
 
 ## Desktop environment widgets
 
-### KDE Plasma
+### KDE Plasma 6
 
-A custom Plasmoid can use Qt's `FileView` or `QFile` to watch `status.json` and run `sony-headphonesctl` through the `Executable` data source to build a full panel widget in the KDE system tray.
+A native KDE Plasma 6 Plasmoid is included under `plasma/io.github.vyomjain6904.sony-headphones`. It installs strictly into user space (`~/.local/share/plasma/plasmoids/`) without modifying the root filesystem:
+
+```sh
+./scripts/install-plasmoid.sh
+```
+
+Remove it with `./scripts/uninstall-plasmoid.sh`.
+
+The widget reads `${XDG_STATE_HOME:-$HOME/.local/state}/sony-headphones/status.json` directly in-process via Qt's `TextDocument` and `FolderListModel` (no shell polling), invokes `sony-headphonesctl` through `org.kde.plasma.plasma5support`'s `executable` data source with a single-slot queue, wires popup open/close (`expanded`) to `panel-open`/`panel-close` for on-demand RFCOMM release, and gates every control on `capabilities`.
+
+Once installed, add **Sony Headphones** to any Plasma panel, enable it in System Tray settings, or preview it standalone:
+
+```sh
+plasmawindowed io.github.vyomjain6904.sony-headphones
+```
 
 ### GNOME Shell
 

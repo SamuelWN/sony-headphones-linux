@@ -5,6 +5,7 @@ script_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 project_dir="$(cd -- "$script_dir/.." && pwd)"
 
 jq empty "$project_dir/manifest.json"
+jq empty "$project_dir/plasma/io.github.vyomjain6904.sony-headphones/metadata.json"
 node "$project_dir/tests/model.test.js"
 bash -n "$project_dir"/scripts/*.sh "$project_dir"/tests/*.sh
 "$script_dir/check-aur.sh"
@@ -24,6 +25,21 @@ if [ ! -f "$project_dir/$entry" ]; then
 fi
 if [ -z "$cmake_version" ] || [ "$manifest_version" != "$cmake_version" ]; then
   printf 'Manifest/CMake version mismatch: manifest=%s cmake=%s\n' "$manifest_version" "${cmake_version:-missing}" >&2
+  exit 1
+fi
+plasmoid_dir="$project_dir/plasma/$expected_id"
+plasmoid_id="$(jq -r '.KPlugin.Id' "$plasmoid_dir/metadata.json")"
+plasmoid_version="$(jq -r '.KPlugin.Version' "$plasmoid_dir/metadata.json")"
+if [ "$plasmoid_id" != "$expected_id" ]; then
+  printf 'Plasmoid metadata ID mismatch: %s\n' "$plasmoid_id" >&2
+  exit 1
+fi
+if [ "$plasmoid_version" != "$cmake_version" ]; then
+  printf 'Plasmoid/CMake version mismatch: plasmoid=%s cmake=%s\n' "$plasmoid_version" "$cmake_version" >&2
+  exit 1
+fi
+if ! cmp -s "$project_dir/Model.js" "$plasmoid_dir/contents/code/Model.js"; then
+  printf 'Plasmoid Model.js differs from root Model.js.\n' >&2
   exit 1
 fi
 if find "$project_dir/scripts" "$project_dir/tests" -maxdepth 1 -type f -name '*.sh' ! -perm -0100 -print -quit | grep -q .; then
@@ -84,7 +100,7 @@ if find "$project_dir" -path "$project_dir/build" -prune -o -path "$project_dir/
 fi
 if grep -RIn --exclude-dir=build --exclude-dir=.deps --exclude-dir=graphify-out \
   -E '(^|[^[:alpha:]])(python3?|pip3?|360 Reality Audio)' \
-  "$project_dir"/*.qml "$project_dir"/native 2>/dev/null; then
+  "$project_dir"/*.qml "$project_dir"/native "$plasmoid_dir"/contents 2>/dev/null; then
   printf 'Forbidden runtime/build dependency or excluded feature found in executable sources.\n' >&2
   exit 1
 fi

@@ -1,0 +1,23 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Vyom Jain"
+            }
+        ],
+        "Category": "Multimedia",
+        "Description": "Capability-driven controls and battery status for Sony Sound Connect headphones.",
+        "EnabledByDefault": true,
+        "Icon": "audio-headphones",
+        "Id": "io.github.vyomjain6904.sony-headphones",
+        "License": "MIT",
+        "Name": "Sony Headphones",
+        "Version": "0.2.3",
+        "Website": "https://github.com/VyomJain6904/sony-headphones-linux"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0",
+    "X-Plasma-MainScript": "ui/main.qml",
+    "X-Plasma-NotificationArea": "true",
+    "X-Plasma-NotificationAreaCategory": "Hardware"
+}

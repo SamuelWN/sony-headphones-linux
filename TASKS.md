@@ -25,6 +25,13 @@
 - [x] Compact the panel footprint without reducing control or text sizing.
 - [ ] Verify mouse click and disable/re-enable on a clean user account.
 
+## KDE Plasma 6 Plasmoid
+
+- [x] Add user-space Plasma 6 Plasmoid (`plasma/io.github.vyomjain6904.sony-headphones`) mirroring the capability-gated `Model.js` / `Panel.qml` contract.
+- [x] Wire popup `expanded` lifecycle to `sony-headphonesctl panel-open` and `panel-close`.
+- [x] Add user-space `install-plasmoid.sh` and `uninstall-plasmoid.sh` scripts using `kpackagetool6`.
+- [ ] Verify live panel and System Tray interaction on KDE Plasma 6 with WH-1000XM3.
+
 ## Native service
 
 - [x] Add C++20 daemon and CLI targets.
