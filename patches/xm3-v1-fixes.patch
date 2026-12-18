@@ -1,0 +1,142 @@
+diff --git a/libmdr/src/Details.hpp b/libmdr/src/Details.hpp
+index a619a21..108fe31 100644
+--- a/libmdr/src/Details.hpp
++++ b/libmdr/src/Details.hpp
+@@ -190,8 +190,18 @@ namespace mdr
+             time_t tick;
+             // co_await Result on resumption
+             int result = MDR_RESULT_OK;
++            bool pending = false;
+ 
+-            static bool await_ready() noexcept { return false; }
++            bool await_ready() noexcept
++            {
++                if (pending)
++                {
++                    pending = false;
++                    result = MDR_RESULT_OK;
++                    return true;
++                }
++                return false;
++            }
+ 
+             void await_suspend(std::coroutine_handle<> handle) noexcept
+             {
+@@ -209,6 +219,7 @@ namespace mdr
+             {
+                 auto handle = h;
+                 h = nullptr;
++                pending = false;
+                 result = await_result;
+                 handle.resume();
+             }
+diff --git a/libmdr/src/Generated/ProtocolV1T1Serialization.cpp b/libmdr/src/Generated/ProtocolV1T1Serialization.cpp
+index e884733..19ef804 100644
+--- a/libmdr/src/Generated/ProtocolV1T1Serialization.cpp
++++ b/libmdr/src/Generated/ProtocolV1T1Serialization.cpp
+@@ -861,15 +861,15 @@ namespace mdr::v1::t1 {
+     MDRResult<size_t> PlaybackName::Write(const PlaybackName& data, UInt8** ppDstBuffer, size_t maxSize)
+     {
+         UInt8* ptr = *ppDstBuffer;
+-        MDR_TRY_SIZE(size_t, (MDRPrefixedString::Write)(data.name, ppDstBuffer, maxSize));
+         MDR_TRY_SIZE(size_t, MDRPod::Write(data.nameStatus, ppDstBuffer, maxSize));
++        MDR_TRY_SIZE(size_t, (MDRPrefixedString::Write)(data.name, ppDstBuffer, maxSize));
+         return MDRResult<size_t>::Success(*ppDstBuffer - ptr);
+     }
+     MDRResult<size_t> PlaybackName::Read(const UInt8** ppSrcBuffer, PlaybackName& out, size_t maxSize)
+     {
+         const UInt8* ptr = *ppSrcBuffer;
+-        MDR_TRY_SIZE(size_t, (MDRPrefixedString::Read)(ppSrcBuffer, out.name, maxSize));
+         MDR_TRY_SIZE(size_t, MDRPod::Read(ppSrcBuffer, out.nameStatus, maxSize));
++        MDR_TRY_SIZE(size_t, (MDRPrefixedString::Read)(ppSrcBuffer, out.name, maxSize));
+         return MDRResult<size_t>::Success(*ppSrcBuffer - ptr);
+     }
+     MDRResult<size_t> PowerSavingModeParam::Write(const PowerSavingModeParam& data, UInt8** ppDstBuffer, size_t maxSize)
+@@ -2188,7 +2188,8 @@ namespace mdr::v1::t1 {
+         MDR_TRY_SIZE(NotifyPlayParamPlaybackControllerNameData, MDRPod::Read(&data, out.playInquiredType, maxSize));
+         MDR_TRY_SIZE(NotifyPlayParamPlaybackControllerNameData, MDRPod::Read(&data, out.dataType, maxSize));
+         MDR_TRY_SIZE(NotifyPlayParamPlaybackControllerNameData, (PlaybackName::Read)(&data, out.playbackName, maxSize));
+-        MDR_TRY_SIZE(NotifyPlayParamPlaybackControllerNameData, (PlaybackName::Read)(&data, out.playbackName2, maxSize));
++        if (maxSize > 0)
++            MDR_TRY_SIZE(NotifyPlayParamPlaybackControllerNameData, (PlaybackName::Read)(&data, out.playbackName2, maxSize));
+         MDR_TRY(NotifyPlayParamPlaybackControllerNameData, Validate(out));
+         return MDRResult<NotifyPlayParamPlaybackControllerNameData>::Success(std::move(out));
+     }
+@@ -2600,7 +2601,8 @@ namespace mdr::v1::t1 {
+         MDR_TRY_SIZE(RetPlayParamPlaybackControllerNameData, MDRPod::Read(&data, out.playInquiredType, maxSize));
+         MDR_TRY_SIZE(RetPlayParamPlaybackControllerNameData, MDRPod::Read(&data, out.dataType, maxSize));
+         MDR_TRY_SIZE(RetPlayParamPlaybackControllerNameData, (PlaybackName::Read)(&data, out.playbackName, maxSize));
+-        MDR_TRY_SIZE(RetPlayParamPlaybackControllerNameData, (PlaybackName::Read)(&data, out.playbackName2, maxSize));
++        if (maxSize > 0)
++            MDR_TRY_SIZE(RetPlayParamPlaybackControllerNameData, (PlaybackName::Read)(&data, out.playbackName2, maxSize));
+         MDR_TRY(RetPlayParamPlaybackControllerNameData, Validate(out));
+         return MDRResult<RetPlayParamPlaybackControllerNameData>::Success(std::move(out));
+     }
+diff --git a/libmdr/src/Generated/ProtocolV1T1Validation.cpp b/libmdr/src/Generated/ProtocolV1T1Validation.cpp
+index f1b249e..f569149 100644
+--- a/libmdr/src/Generated/ProtocolV1T1Validation.cpp
++++ b/libmdr/src/Generated/ProtocolV1T1Validation.cpp
+@@ -69,7 +69,6 @@ MDRResult<void> GetDeviceInfo::Validate(const GetDeviceInfo& data) {
+     MDR_VALIDATE(is_valid(data.command));
+     MDR_VALIDATE(data.command == Command::CONNECT_GET_DEVICE_INFO);
+     MDR_VALIDATE(is_valid(data.inquiredType));
+-    MDR_VALIDATE(data.inquiredType == DeviceInfoInquiredType::SERIES_AND_COLOR_INFO);
+     return MDRResult<void>::Success();
+ }
+ MDRResult<void> GetEqEbbCapability::Validate(const GetEqEbbCapability& data) {
+@@ -2632,7 +2631,6 @@ MDRResult<void> NotifyPlayParamPlaybackControllerNameData::Validate(const Notify
+     MDR_VALIDATE(is_valid(data.playInquiredType));
+     MDR_VALIDATE(data.playInquiredType == PlayInquiredType::PLAYBACK_CONTROLLER);
+     MDR_VALIDATE(is_valid(data.dataType));
+-    MDR_VALIDATE(data.dataType == PlaybackDetailedDataType::TRACK_NAME);
+     MDR_VALIDATE(is_valid(data.playbackName.nameStatus));
+     MDR_VALIDATE(is_valid(data.playbackName2.nameStatus));
+     return MDRResult<void>::Success();
+@@ -2865,7 +2863,6 @@ MDRResult<void> RetPlayParamPlaybackControllerNameData::Validate(const RetPlayPa
+     MDR_VALIDATE(is_valid(data.playInquiredType));
+     MDR_VALIDATE(data.playInquiredType == PlayInquiredType::PLAYBACK_CONTROLLER);
+     MDR_VALIDATE(is_valid(data.dataType));
+-    MDR_VALIDATE(data.dataType == PlaybackDetailedDataType::TRACK_NAME);
+     MDR_VALIDATE(is_valid(data.playbackName.nameStatus));
+     MDR_VALIDATE(is_valid(data.playbackName2.nameStatus));
+     return MDRResult<void>::Success();
+diff --git a/libmdr/src/Headphones.cpp b/libmdr/src/Headphones.cpp
+index a94ef0b..547a332 100644
+--- a/libmdr/src/Headphones.cpp
++++ b/libmdr/src/Headphones.cpp
+@@ -17,8 +17,11 @@ namespace mdr
+ 
+     void MDRHeadphones::Awake(AwaitType type)
+     {
+-        if (auto& await = mAwaiters[type])
++        auto& await = mAwaiters[type];
++        if (await)
+             await.resume_now(MDR_RESULT_OK);
++        else if (type != AWAIT_ACK)
++            await.pending = true;
+     }
+ 
+     void MDRHeadphones::RefreshNeutralFeaturesV2()
+@@ -122,6 +125,8 @@ namespace mdr
+ 
+     MDRTask MDRHeadphones::RequestInit()
+     {
++        for (auto& awaiter : mAwaiters)
++            awaiter.pending = false;
+         mProtocolFamily = ProtocolFamily::UNKNOWN;
+         mProtocol = {};
+ 
+diff --git a/libmdr/src/HeadphonesV1T1.cpp b/libmdr/src/HeadphonesV1T1.cpp
+index 4337029..0ed279d 100644
+--- a/libmdr/src/HeadphonesV1T1.cpp
++++ b/libmdr/src/HeadphonesV1T1.cpp
+@@ -478,6 +478,9 @@ namespace mdr
+             GsInquiredType type{};
+             if (!ReadByte(cmd, 1, type))
+                 return MDR_EVENT_UNHANDLED;
++            GsSettingType settingType{};
++            if (!ReadByte(cmd, 2, settingType) || settingType != GsSettingType::BOOLEAN_TYPE)
++                return MDR_EVENT_UNHANDLED;
+             MDRProperty<bool>* property = nullptr;
+             switch (type)
+             {
